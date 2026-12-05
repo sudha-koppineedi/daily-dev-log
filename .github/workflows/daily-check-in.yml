@@ -1,0 +1,59 @@
+name: Daily Dev Log Check-in
+
+on:
+  schedule:
+    # 9:00 AM India Standard Time (03:30 UTC)
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  daily-check-in:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Create today's check-in
+        shell: bash
+        run: |
+          set -euo pipefail
+          DATE="$(date -u +'%Y-%m-%d')"
+          mkdir -p daily-log
+          FILE="daily-log/${DATE}.md"
+
+          if [ -f "$FILE" ]; then
+            echo "Today's check-in already exists; nothing to do."
+            exit 0
+          fi
+
+          cat > "$FILE" <<'EOF'
+          # Daily Dev Check-in
+
+          - Date: DATE_PLACEHOLDER
+          - Status: Automated reminder
+          - What I worked on: _Add your actual work here._
+          - What I learned: _Add a real learning here._
+          - Next step: _Write one concrete next step._
+
+          > This file was created automatically by GitHub Actions. It is a reminder/template, not evidence that coding or learning activity occurred.
+          EOF
+
+          sed -i "s/DATE_PLACEHOLDER/$DATE/" "$FILE"
+
+      - name: Commit and push check-in
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add daily-log/
+          git commit -m "chore: automated daily check-in"
+          git push
