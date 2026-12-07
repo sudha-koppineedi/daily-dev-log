@@ -20,7 +20,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          DATE="$(date -u +'%Y-%m-%d')"
+          DATE="$(TZ=Asia/Kolkata date +'%Y-%m-%d')"
           mkdir -p daily-log
           FILE="daily-log/${DATE}.md"
 
@@ -47,13 +47,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if git diff --quiet; then
-            echo "No changes to commit."
+          git add daily-log/
+          if git diff --cached --quiet; then
+            echo "No staged changes to commit."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add daily-log/
           git commit -m "chore: automated daily check-in"
           git push
