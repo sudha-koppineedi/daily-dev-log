@@ -2,8 +2,9 @@ name: Daily Dev Log Check-in
 
 on:
   schedule:
-    # 9:00 AM India Standard Time (03:30 UTC)
+    # Twice daily: 9:00 AM and 9:00 PM India Standard Time
     - cron: "30 3 * * *"
+    - cron: "30 15 * * *"
   workflow_dispatch:
 
 permissions:
@@ -16,32 +17,27 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Create today's check-in
+      - name: Add today's check-in
         shell: bash
         run: |
           set -euo pipefail
           DATE="$(TZ=Asia/Kolkata date +'%Y-%m-%d')"
+          TIME="$(TZ=Asia/Kolkata date +'%I:%M %p IST')"
           mkdir -p daily-log
           FILE="daily-log/${DATE}.md"
 
-          if [ -f "$FILE" ]; then
-            echo "Today's check-in already exists; nothing to do."
-            exit 0
+          if [ ! -f "$FILE" ]; then
+            printf '# Daily Dev Check-ins — %s\n' "$DATE" > "$FILE"
           fi
 
-          cat > "$FILE" <<'EOF'
-          # Daily Dev Check-in
-
-          - Date: DATE_PLACEHOLDER
-          - Status: Automated reminder
-          - What I worked on: _Add your actual work here._
-          - What I learned: _Add a real learning here._
-          - Next step: _Write one concrete next step._
-
-          > This file was created automatically by GitHub Actions. It is a reminder/template, not evidence that coding or learning activity occurred.
-          EOF
-
-          sed -i "s/DATE_PLACEHOLDER/$DATE/" "$FILE"
+          {
+            printf '\n## Automated check-in — %s\n\n' "$TIME"
+            printf '%s\n' '- Status: Automated reminder'
+            printf '%s\n' '- What I worked on: _Add your actual work here._'
+            printf '%s\n' '- What I learned: _Add a real learning here._'
+            printf '%s\n' '- Next step: _Write one concrete next step._'
+            printf '\n%s\n' '> This is an automated reminder/template, not evidence that coding or learning activity occurred.'
+          } >> "$FILE"
 
       - name: Commit and push check-in
         shell: bash
